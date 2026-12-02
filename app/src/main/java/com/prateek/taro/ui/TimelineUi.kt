@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prateek.taro.R
+import com.prateek.taro.ui.components.BoneTile
+import com.prateek.taro.ui.components.Skeleton
 import com.prateek.taro.energy.DailyEnergy
 import com.prateek.taro.ui.components.BarPart
 import com.prateek.taro.ui.components.HourBar
@@ -65,7 +67,9 @@ fun BurnByHourPanel(date: LocalDate, usual: DoubleArray?, refreshKey: Any?, modi
     val timeline = rememberInBackground(date, refreshKey, dataVersion, factors) { DailyEnergy.timeline(context, date, factors, now) }?.value
     var selected by remember(date) { mutableStateOf<Int?>(null) }
     if (timeline == null) {
-        Panel(modifier = modifier.fillMaxWidth().aspectRatio(HOUR_PANEL_ASPECT)) {}
+        Skeleton(modifier.fillMaxWidth()) {
+            BoneTile(Modifier.fillMaxWidth().aspectRatio(HOUR_PANEL_ASPECT))
+        }
         return
     }
     val colors = TaroTheme.colors

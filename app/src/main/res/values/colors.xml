@@ -13,6 +13,7 @@
     <color name="colorMint">#0E9F74</color>
     <color name="colorRed">#D32F2F</color>
     <color name="colorPurple">#7E57C2</color>
+    <color name="colorWeight">#3D6E99</color>
 
     <color name="widgetPrimary">#161616</color>
     <color name="widgetSecondary">#292929</color>

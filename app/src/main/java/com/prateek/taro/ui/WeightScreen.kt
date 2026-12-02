@@ -35,6 +35,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import com.prateek.taro.R
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.width
+import java.time.format.DateTimeFormatter
+import java.time.YearMonth
+import com.prateek.taro.ui.theme.TaroColors
+import com.prateek.taro.ui.components.ChoiceMenu
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.annotation.StringRes
 import com.prateek.taro.energy.DietGoal
 import com.prateek.taro.energy.TrendPoint
 import com.prateek.taro.energy.WeightJournal
@@ -87,7 +102,11 @@ private val CALENDAR_DAYS = listOf(
     Calendar.SUNDAY to DayOfWeek.SUNDAY,
 )
 private const val CHART_ASPECT = 1.7f
-private const val SHOWN_ENTRIES = 14
+private const val MONTH_STEP = 7
+private const val RANKED_STEP = 10
+private const val CHANGE_EPSILON = 0.05
+
+private fun kg(value: Double) = "%.1f".format(Locale.getDefault(), Util.kgToDisplay(value))
 private const val DAY_LETTER_ALPHA = 0.22f
 private const val LETTER_SHARE = 1.5f
 
@@ -102,7 +121,10 @@ private fun WeightContent() {
     var editing by remember { mutableStateOf<TrendPoint?>(null) }
     var editingReminder by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
-    var showAll by rememberSaveable { mutableStateOf(false) }
+    var sort by rememberSaveable { mutableStateOf(WeighSort.NEWEST) }
+    var ranked by rememberSaveable { mutableStateOf(RANKED_STEP) }
+    var openMonths by remember { mutableStateOf<Set<YearMonth>?>(null) }
+    var shownPerMonth by remember { mutableStateOf(mapOf<YearMonth, Int>()) }
 
     val dataVersion = rememberDataVersion()
     val raw = rememberRefreshed(dataVersion) { WeightJournal.points(context) }
@@ -112,6 +134,7 @@ private fun WeightContent() {
     val reminder by AppPreferences.weightReminderFlow().collectAsStateWithLifecycle(AppPreferences.weightReminder)
     val today = Util.logicalToday()
     val latest = allPoints.lastOrNull()
+    val lightest = allPoints.minByOrNull { it.kg }
 
     Column(
         modifier = Modifier
@@ -128,10 +151,10 @@ private fun WeightContent() {
                 .verticalScroll(rememberScrollState())
                 .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.loose),
         ) {
-            BentoTile(colors.goal, label = stringResource(R.string.energy_weight_trend), tinted = true, modifier = Modifier.fillMaxWidth()) {
+            BentoTile(colors.weight, label = stringResource(R.string.energy_weight_trend), tinted = true, modifier = Modifier.fillMaxWidth()) {
                 if (latest == null) {
                     BentoNote(stringResource(R.string.weight_empty))
-                    LinkText(stringResource(R.string.weight_log), colors.goal, onClick = { quickLog.weight = true }, icon = R.drawable.ic_add)
+                    LinkText(stringResource(R.string.weight_log), colors.weight, onClick = { quickLog.weight = true }, icon = R.drawable.ic_add)
                     return@BentoTile
                 }
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
@@ -145,7 +168,7 @@ private fun WeightContent() {
                         Text(
                             stringResource(R.string.weight_week_chip, Util.formatWeightChange(it)),
                             style = TaroTheme.text.meterValue,
-                            color = colors.goal,
+                            color = colors.weight,
                             modifier = Modifier.padding(bottom = spacing.tight),
                         )
                     }
@@ -168,7 +191,7 @@ private fun WeightContent() {
                         options = TrendRange.entries.map { it to stringResource(it.label) },
                         selected = range,
                         onSelect = { range = it },
-                        color = colors.goal,
+                        color = colors.weight,
                     )
                     WeightCourse(allPoints, insights?.model, range.days, CHART_ASPECT)
                     val shown = allPoints.filter { !it.date.isBefore(today.minusDays(range.days.toLong())) }
@@ -178,7 +201,7 @@ private fun WeightContent() {
                             Fact(
                                 Util.formatWeightChange(shown.last().trend - shown.first().trend),
                                 stringResource(R.string.weight_range_change),
-                                colors.goal,
+                                colors.weight,
                                 Modifier.weight(1f),
                                 style = style,
                             )
@@ -209,34 +232,80 @@ private fun WeightContent() {
             }
 
             if (allPoints.isNotEmpty()) {
-                SectionLabel(stringResource(R.string.weight_entries))
-                Panel {
-                    val reversed = allPoints.asReversed()
-                    val visible = if (showAll) reversed else reversed.take(SHOWN_ENTRIES)
-                    visible.forEachIndexed { index, point ->
-                        if (index > 0) RowDivider()
-                        val key = point.date.toString()
-                        WeighInRow(
-                            point = point,
-                            previous = reversed.getOrNull(index + 1),
-                            goal = calorieGoal?.goal,
-                            expanded = open == key,
-                            onClick = { open = if (open == key) null else key },
-                            onChange = { editing = point },
-                            onRemove = {
-                                WeightJournal.delete(context, key)
+                SectionLabel(
+                    text = stringResource(R.string.weight_entries),
+                    action = {
+                        ChoiceMenu(
+                            options = WeighSort.entries.map { it to stringResource(it.label) },
+                            selected = sort,
+                            onSelect = {
+                                sort = it
+                                ranked = RANKED_STEP
                                 open = null
-                                toast.show(context.getString(R.string.weight_deleted), ToastKind.INFO)
                             },
+                            color = colors.weight,
+                        )
+                    },
+                )
+                val previous = remember(allPoints) { allPoints.zipWithNext { before, after -> after.date to before }.toMap() }
+                val row: @Composable (TrendPoint, Int?) -> Unit = { point, rank ->
+                    val key = point.date.toString()
+                    WeighInRow(
+                        point = point,
+                        previous = previous[point.date],
+                        goal = calorieGoal?.goal,
+                        rank = rank,
+                        lightest = rank == null && point == lightest,
+                        expanded = open == key,
+                        onClick = { open = if (open == key) null else key },
+                        onChange = { editing = point },
+                        onRemove = {
+                            WeightJournal.delete(context, key)
+                            open = null
+                            toast.show(context.getString(R.string.weight_deleted), ToastKind.INFO)
+                        },
+                    )
+                }
+                if (sort == WeighSort.NEWEST || sort == WeighSort.OLDEST) {
+                    val months = remember(allPoints) { allPoints.groupBy { YearMonth.from(it.date) } }
+                    val keys = months.keys.sorted().let { if (sort == WeighSort.NEWEST) it.reversed() else it }
+                    val latestMonth = months.keys.max()
+                    val opened = openMonths ?: setOfNotNull(
+                        latestMonth,
+                        latestMonth.minusMonths(1).takeIf { (months[latestMonth]?.size ?: 0) < MONTH_STEP },
+                    )
+                    keys.forEach { month ->
+                        val entries = months.getValue(month).let { if (sort == WeighSort.NEWEST) it.asReversed() else it }
+                        val before = months[month.minusMonths(1)]
+                        MonthGroup(
+                            month = month,
+                            entries = entries,
+                            change = before?.let { entries.map { it.kg }.average() - it.map { it.kg }.average() },
+                            goal = calorieGoal?.goal,
+                            expanded = month in opened,
+                            shown = shownPerMonth[month] ?: MONTH_STEP,
+                            onToggle = { openMonths = if (month in opened) opened - month else opened + month },
+                            onMore = { shownPerMonth = shownPerMonth + (month to (shownPerMonth[month] ?: MONTH_STEP) + MONTH_STEP) },
+                            row = row,
                         )
                     }
-                    if (!showAll && reversed.size > SHOWN_ENTRIES) {
-                        LinkText(
-                            stringResource(R.string.weight_show_all, reversed.size),
-                            colors.goal,
-                            onClick = { showAll = true },
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        )
+                } else {
+                    val sorted = remember(allPoints, sort) {
+                        when (sort) {
+                            WeighSort.LIGHTEST -> allPoints.sortedBy { it.kg }
+                            WeighSort.HEAVIEST -> allPoints.sortedByDescending { it.kg }
+                            else -> allPoints.filter { previous[it.date] != null }.sortedByDescending { kotlin.math.abs(it.kg - previous.getValue(it.date).kg) }
+                        }
+                    }
+                    BentoNote(stringResource(sort.note), Modifier.padding(horizontal = spacing.gap))
+                    Panel {
+                        sorted.take(ranked).forEachIndexed { index, point ->
+                            if (index > 0) RowDivider()
+                            row(point, index + 1)
+                        }
+                        if (sorted.size > ranked) {
+                            ShowMore(minOf(RANKED_STEP, sorted.size - ranked), colors.weight) { ranked += RANKED_STEP }
+                        }
                     }
                 }
             }
@@ -270,11 +339,116 @@ private fun WeightContent() {
     }
 }
 
+private enum class WeighSort(@StringRes val label: Int, @StringRes val note: Int) {
+    NEWEST(R.string.weight_sort_newest, R.string.weight_sort_newest),
+    OLDEST(R.string.weight_sort_oldest, R.string.weight_sort_oldest),
+    LIGHTEST(R.string.weight_sort_lightest, R.string.weight_ranked_lightest),
+    HEAVIEST(R.string.weight_sort_heaviest, R.string.weight_ranked_heaviest),
+    JUMPS(R.string.weight_sort_jumps, R.string.weight_ranked_jumps),
+}
+
+private fun changeColor(change: Double, goal: DietGoal?, colors: TaroColors): Color = when {
+    kotlin.math.abs(change) < CHANGE_EPSILON -> colors.accent
+    (change < 0) == (goal != DietGoal.BULK) -> colors.goal
+    else -> colors.flame
+}
+
+@Composable
+private fun MonthGroup(
+    month: YearMonth,
+    entries: List<TrendPoint>,
+    change: Double?,
+    goal: DietGoal?,
+    expanded: Boolean,
+    shown: Int,
+    onToggle: () -> Unit,
+    onMore: () -> Unit,
+    row: @Composable (TrendPoint, Int?) -> Unit,
+) {
+    val colors = TaroTheme.colors
+    val spacing = TaroTheme.spacing
+    val type = TaroTheme.text
+    val turn by animateFloatAsState(if (expanded) 90f else 0f, label = "month")
+    val iconSize = with(LocalDensity.current) { type.meterValue.lineHeight.toDp() }
+    val name = remember(month) {
+        val pattern = if (month.year == Util.logicalToday().year) "LLLL" else "LLLL yyyy"
+        month.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault())).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    }
+    Panel {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(spacing.gap))
+                .clickable(onClick = onToggle)
+                .padding(horizontal = spacing.tight, vertical = spacing.gap),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(name, style = type.title, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    pluralStringResource(R.plurals.weight_month_note, entries.size, entries.size, Util.formatWeight(entries.map { it.kg }.average())),
+                    style = type.note,
+                    color = colors.accent,
+                )
+            }
+            Text(
+                text = when {
+                    change == null -> stringResource(R.string.weight_month_first)
+                    kotlin.math.abs(change) < CHANGE_EPSILON -> stringResource(R.string.weight_month_steady)
+                    change < 0 -> stringResource(R.string.weight_month_down, Util.formatWeight(-change))
+                    else -> stringResource(R.string.weight_month_up, Util.formatWeight(change))
+                },
+                style = type.meterValue,
+                color = change?.let { changeColor(it, goal, colors) } ?: colors.accent,
+                modifier = Modifier.padding(start = spacing.gap),
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier
+                    .padding(start = spacing.tight)
+                    .size(iconSize)
+                    .graphicsLayer { rotationZ = turn },
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column {
+                entries.take(shown).forEach { point ->
+                    RowDivider()
+                    row(point, null)
+                }
+                if (entries.size > shown) {
+                    RowDivider()
+                    ShowMore(minOf(MONTH_STEP, entries.size - shown), colors.weight, onMore)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShowMore(count: Int, color: Color, onClick: () -> Unit) {
+    val spacing = TaroTheme.spacing
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(spacing.gap))
+            .clickable(onClick = onClick)
+            .padding(vertical = spacing.gap),
+    ) {
+        Text(pluralStringResource(R.plurals.weight_show_more, count, count), style = TaroTheme.text.meterValue, color = color)
+    }
+}
+
 @Composable
 private fun WeighInRow(
     point: TrendPoint,
     previous: TrendPoint?,
     goal: DietGoal?,
+    rank: Int?,
+    lightest: Boolean,
     expanded: Boolean,
     onClick: () -> Unit,
     onChange: () -> Unit,
@@ -284,11 +458,10 @@ private fun WeighInRow(
     val spacing = TaroTheme.spacing
     val type = TaroTheme.text
     val change = previous?.let { point.kg - it.kg }
-    val toward = when {
-        change == null || goal == null || goal == DietGoal.MAINTAIN -> false
-        goal == DietGoal.CUT -> change < 0
-        else -> change > 0
-    }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val changeWidth = with(density) { measurer.measure("↓ 00.0", type.note).size.width.toDp() }
+    val kgWidth = with(density) { measurer.measure("000.0", type.meterValue).size.width.toDp() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -296,17 +469,60 @@ private fun WeighInRow(
             .clickable(onClick = onClick)
             .padding(horizontal = spacing.tight, vertical = spacing.gap),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.gap)) {
-            IconDisc(R.drawable.ic_weight, colors.goal)
-            Text(dayLabel(point.date, Util.logicalToday()), style = type.title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            change?.let { Text(Util.formatWeightChange(it), style = type.note, color = if (toward) colors.goal else colors.accent) }
-            Text(Util.formatWeight(point.kg), style = type.meterValue, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                rank?.let {
+                    Text(it.toString(), style = type.note, color = colors.accent, modifier = Modifier.padding(end = spacing.gap))
+                }
+                Text(
+                    dayLabel(point.date, Util.logicalToday()),
+                    style = type.meterLabel,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (lightest) {
+                    Text(
+                        stringResource(R.string.weight_lightest).uppercase(),
+                        style = type.axis,
+                        color = colors.special,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = spacing.tight),
+                    )
+                }
+            }
+            Text(
+                text = when {
+                    change == null -> ""
+                    kotlin.math.abs(change) < CHANGE_EPSILON -> "="
+                    change < 0 -> "↓ " + kg(-change)
+                    else -> "↑ " + kg(change)
+                },
+                style = type.note,
+                color = change?.let { changeColor(it, goal, colors) } ?: colors.accent,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(start = spacing.gap)
+                    .width(changeWidth),
+            )
+            Text(
+                kg(point.kg),
+                style = type.meterValue,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(start = spacing.loose)
+                    .width(kgWidth),
+            )
         }
         if (expanded) {
             CardStats(
                 listOf(
                     Triple(MaterialTheme.colorScheme.onSurface, Util.formatWeight(point.kg), stringResource(R.string.weight_scale)),
-                    Triple(colors.goal, Util.formatWeight(point.trend), stringResource(R.string.energy_weight_trend).lowercase()),
+                    Triple(colors.weight, Util.formatWeight(point.trend), stringResource(R.string.energy_weight_trend).lowercase()),
                     Triple(PROTEIN_BLUE, Util.formatWeightChange(point.kg - point.trend), stringResource(R.string.weight_water).lowercase()),
                 )
             )
@@ -348,7 +564,7 @@ private fun ReminderDialog(initial: WeightReminder, onSave: (WeightReminder) -> 
                     options = listOf(false to stringResource(R.string.weight_reminder_daily), true to stringResource(R.string.weight_reminder_weekly)),
                     selected = draft.weekly,
                     onSelect = { draft = draft.copy(weekly = it) },
-                    color = colors.goal,
+                    color = colors.weight,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
                 if (draft.weekly) {
@@ -361,7 +577,7 @@ private fun ReminderDialog(initial: WeightReminder, onSave: (WeightReminder) -> 
                                 modifier = Modifier
                                     .size(letter)
                                     .clip(CircleShape)
-                                    .background(if (on) colors.goal.copy(alpha = DAY_LETTER_ALPHA) else Color.Transparent)
+                                    .background(if (on) colors.weight.copy(alpha = DAY_LETTER_ALPHA) else Color.Transparent)
                                     .clickable { draft = draft.copy(dayOfWeek = calendarDay) },
                             ) {
                                 Text(

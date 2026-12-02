@@ -30,23 +30,25 @@ fun EventCard(color: Color, onClick: (() -> Unit)? = null, content: @Composable 
 fun CardHead(title: String, value: String? = null, valueColor: Color = TaroTheme.colors.accent, found: Boolean = false) {
     val type = TaroTheme.text
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = type.meterLabel,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (found) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.day_found).uppercase(),
-                style = type.axis,
-                color = TaroTheme.colors.accent,
-                modifier = Modifier.padding(start = TaroTheme.spacing.tight),
+                text = title,
+                style = type.meterLabel,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            if (found) {
+                Text(
+                    text = stringResource(R.string.day_found).uppercase(),
+                    style = type.axis,
+                    color = TaroTheme.colors.accent,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = TaroTheme.spacing.tight),
+                )
+            }
         }
-        Box(modifier = Modifier.weight(1f))
         value?.let { Text(it, style = type.meterLabel, color = valueColor, maxLines = 1, modifier = Modifier.padding(start = TaroTheme.spacing.tight)) }
     }
 }

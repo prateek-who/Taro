@@ -94,6 +94,10 @@ import com.prateek.taro.ui.components.SwipeableTabs
 import androidx.compose.foundation.pager.rememberPagerState
 import com.prateek.taro.ui.components.ToastKind
 import com.prateek.taro.R
+import com.prateek.taro.ui.components.BoneRows
+import com.prateek.taro.ui.components.TileBones
+import com.prateek.taro.ui.components.BoneTile
+import com.prateek.taro.ui.components.Skeleton
 import com.prateek.taro.leaderboard.Board
 import com.prateek.taro.leaderboard.BoardRange
 import com.prateek.taro.leaderboard.LeaderboardData
@@ -357,6 +361,9 @@ private fun MainScreen(tracking: TrackingState, actions: MainActions) {
                 StreakChallengeCard(it, streak, steps, goalTarget, today, Modifier.padding(top = spacing.loose))
             }
 
+            if (!isToday && tally == null) {
+                Skeleton(Modifier.padding(top = spacing.loose)) { BoneTile(Modifier.fillMaxWidth().aspectRatio(TALLY_SKELETON)) { TileBones(chart = false) } }
+            }
             tally?.takeIf { !isToday }?.let { TallyCard(it, stringResource(R.string.tally_title), play = true, modifier = Modifier.padding(top = spacing.loose)) }
             scoreRanks?.get(date)?.takeIf { !isToday && tally != null }?.let { rank ->
                 LinkText(
@@ -368,6 +375,13 @@ private fun MainScreen(tracking: TrackingState, actions: MainActions) {
                 )
             }
 
+            if (day == null) {
+                Skeleton(Modifier.padding(top = spacing.loose)) {
+                    BoneTile(Modifier.fillMaxWidth().aspectRatio(PACE_SKELETON))
+                }
+                SectionLabel(stringResource(R.string.steps_walks))
+                Skeleton { BoneTile(Modifier.fillMaxWidth()) { BoneRows(2) } }
+            }
             day?.let { loaded ->
                 PacePanel(loaded.pace, goal, date, Modifier.padding(top = spacing.loose))
                 SectionLabel(stringResource(R.string.steps_walks))
@@ -797,3 +811,5 @@ private fun HistoryKeys(average: Int, met: Int, days: Int, best: Int, showGoal: 
         KeyFact(colors.accent, Util.formatSteps(best), stringResource(R.string.steps_key_best))
     }
 }
+private const val TALLY_SKELETON = 2.2f
+private const val PACE_SKELETON = 1.4f

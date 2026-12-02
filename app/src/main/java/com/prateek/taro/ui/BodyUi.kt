@@ -253,7 +253,7 @@ fun WeightCourse(points: List<TrendPoint>, model: BodyModel?, days: Int, aspect:
         WeightTrendChart(
             points = shown,
             forecast = forecast,
-            color = colors.goal,
+            color = colors.weight,
             todayLabel = stringResource(R.string.trends_today),
             toDisplay = Util::kgToDisplay,
             selected = selected,

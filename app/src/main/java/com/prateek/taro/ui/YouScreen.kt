@@ -123,7 +123,7 @@ private fun YouContent() {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.loose),
+                .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.wide + spacing.wide),
         ) {
             val avatar = with(LocalDensity.current) { type.fact.lineHeight.toDp() } * AVATAR_SHARE
             Row(

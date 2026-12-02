@@ -57,11 +57,11 @@ fun quickLogActions(state: QuickLogState, date: LocalDate): List<MenuEntry> {
     val rootNavigator = navigator.parent ?: navigator
     val colors = TaroTheme.colors
     return listOf(
-        MenuEntry(R.string.food_log_button, R.string.quick_food_hint, R.drawable.ic_calorie_goal, colors.goal) {
+        MenuEntry(R.string.food_log_button, R.string.quick_food_hint, R.drawable.ic_calorie_goal, colors.special) {
             rootNavigator.push(AddFoodScreen(date, Meals.forTime(AppPreferences.meals(context))))
         },
-        MenuEntry(R.string.energy_add_activity, R.string.quick_activity_hint, R.drawable.ic_calories, colors.special) { state.activity = true },
-        MenuEntry(R.string.weight_log, R.string.quick_weight_hint, R.drawable.ic_weight, colors.sleep) { state.weight = true },
+        MenuEntry(R.string.energy_add_activity, R.string.quick_activity_hint, R.drawable.ic_calories, colors.flame) { state.activity = true },
+        MenuEntry(R.string.weight_log, R.string.quick_weight_hint, R.drawable.ic_weight, colors.weight) { state.weight = true },
     )
 }
 
