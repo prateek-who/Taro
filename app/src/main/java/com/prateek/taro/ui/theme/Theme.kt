@@ -32,6 +32,7 @@ data class TaroColors(
     val mint: Color,
     val red: Color,
     val purple: Color,
+    val weight: Color,
 )
 
 val LocalTaroColors = staticCompositionLocalOf {
@@ -47,6 +48,7 @@ val LocalTaroColors = staticCompositionLocalOf {
         mint = Color.Unspecified,
         red = Color.Unspecified,
         purple = Color.Unspecified,
+        weight = Color.Unspecified,
     )
 }
 
@@ -87,6 +89,7 @@ fun TaroTheme(content: @Composable () -> Unit) {
         mint = colorResource(R.color.colorMint),
         red = colorResource(R.color.colorRed),
         purple = colorResource(R.color.colorPurple),
+        weight = colorResource(R.color.colorWeight),
     )
 
     val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()

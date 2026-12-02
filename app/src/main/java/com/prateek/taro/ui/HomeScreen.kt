@@ -167,7 +167,7 @@ private fun HomeScreen(tracking: TrackingState) {
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.loose),
+                    .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.wide + spacing.wide),
             ) {
                 streak.unanswered?.takeIf { streakAsk && goalTarget > 0 }?.let { StreakAskCard(it, streak.current, goalTarget) }
                 ReportCard()
@@ -471,7 +471,8 @@ private fun WeightTile(refreshKey: Int, modifier: Modifier, onEmpty: () -> Unit,
     BentoTile(
         order = 5,
         label = stringResource(R.string.weight_title),
-        color = colors.accent,
+        color = colors.weight,
+        tinted = true,
         onClick = if (points.isEmpty()) onEmpty else onClick,
         modifier = modifier,
     ) {
@@ -485,7 +486,7 @@ private fun WeightTile(refreshKey: Int, modifier: Modifier, onEmpty: () -> Unit,
         Spacer(Modifier.weight(1f))
         Sparkline(
             values = trend.map { it.trend },
-            color = colors.goal,
+            color = colors.weight,
             modifier = Modifier
                 .padding(top = TaroTheme.spacing.gap)
                 .fillMaxWidth()

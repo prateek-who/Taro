@@ -538,6 +538,10 @@
     <string name="food_protein">Protein</string>
     <string name="food_create_named">Create \"%1$s\" from its label</string>
     <string name="recipe_name_hint">Name your recipe</string>
+    <plurals name="meal_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
     <string name="food_quick_name">What was it</string>
     <string name="food_quick_note">Type what you know. Protein, carbs and fat are optional.</string>
     <string name="food_quick_keep">Also save to Your foods, as 1 serving</string>
@@ -1511,7 +1515,27 @@
     <string name="weight_reminder_weekly_at">%1$s, %2$s</string>
     <string name="weight_remind_me">Remind me</string>
     <string name="weight_reminder_hint">Weekly works if you weigh in once a week. Daily weigh-ins give a steadier trend.</string>
-    <string name="weight_show_all">Show all %1$d</string>
+    <string name="weight_sort_newest">Newest</string>
+    <string name="weight_sort_oldest">Oldest</string>
+    <string name="weight_sort_lightest">Lightest</string>
+    <string name="weight_sort_heaviest">Heaviest</string>
+    <string name="weight_sort_jumps">Jumps</string>
+    <string name="weight_ranked_lightest">Your lightest weigh-ins</string>
+    <string name="weight_ranked_heaviest">Your heaviest weigh-ins</string>
+    <string name="weight_ranked_jumps">The biggest day to day changes, mostly water</string>
+    <string name="weight_lightest">Lightest</string>
+    <string name="weight_month_first">First month</string>
+    <string name="weight_month_steady">Steady</string>
+    <string name="weight_month_down">Down %1$s</string>
+    <string name="weight_month_up">Up %1$s</string>
+    <plurals name="weight_month_note">
+        <item quantity="one">%1$d weigh-in · avg %2$s</item>
+        <item quantity="other">%1$d weigh-ins · avg %2$s</item>
+    </plurals>
+    <plurals name="weight_show_more">
+        <item quantity="one">Show %1$d more</item>
+        <item quantity="other">Show %1$d more</item>
+    </plurals>
     <string name="weight_scale">scale</string>
     <string name="weight_water">Water</string>
     <string name="info_weight_water">Your last weigh-in against the trend. The gap is mostly water from salt, carbs or a hard workout, and it settles in a few days.</string>

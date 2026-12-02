@@ -106,6 +106,8 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.prateek.taro.R
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.animation.core.animateFloatAsState
 import com.prateek.taro.ui.components.NameDialog
 import androidx.compose.foundation.layout.Spacer
 import com.prateek.taro.ui.components.LinkText
@@ -203,6 +205,7 @@ fun MealsSection(
     val spacing = TaroTheme.spacing
     val colors = TaroTheme.colors
     val iconSize = with(LocalDensity.current) { type.note.lineHeight.toDp() }
+    val trailing = LocalMinimumInteractiveComponentSize.current
     Panel {
         groups.forEachIndexed { index, meal ->
             val entries = if (meal.key.isEmpty()) orphans else logs.filter { it.meal == meal.key }
@@ -217,95 +220,138 @@ fun MealsSection(
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA)),
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            val shade by animateColorAsState(
+                if (expanded) MaterialTheme.colorScheme.onSurface.copy(alpha = OPEN_MEAL_ALPHA) else Color.Transparent,
+                label = "meal",
+            )
+            val turn by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = spacing.hair)
-                    .clip(RoundedCornerShape(spacing.gap + spacing.hair))
-                    .clickable(enabled = entries.isNotEmpty() || meal.key.isNotEmpty()) {
-                        if (entries.isEmpty()) onAdd(meal.key) else open = if (expanded) open - meal.key else open + meal.key
-                    }
-                    .padding(horizontal = spacing.tight, vertical = spacing.gap),
+                    .clip(RoundedCornerShape(spacing.loose))
+                    .background(shade),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = meal.name,
-                        style = type.title,
-                        color = if (entries.isEmpty()) colors.accent else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (start == null) {
-                            stringResource(R.string.meal_usually, timeFormat.format(Date(Util.momentOf(date, Meals.usualMinute(meal)))))
-                        } else {
-                            (listOf(timeFormat.format(Date(start))) + entries.joinToString(", ") { it.name }).joinToString(" · ")
-                        },
-                        style = type.note,
-                        color = colors.accent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = spacing.hair),
-                    )
-                }
-                if (entries.isEmpty()) {
-                    if (meal.key.isNotEmpty()) AddCircle(stringResource(R.string.food_add_to, meal.name), iconSize)
-                } else {
-                    Text(
-                        text = number(entries.totals().kcal),
-                        style = type.title,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(start = spacing.gap),
-                    )
-                }
-            }
-            AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(bottom = spacing.tight)) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.tight),
-                        modifier = Modifier.padding(horizontal = spacing.tight, vertical = spacing.hair),
-                    ) {
-                        start?.let { first ->
-                            LinkText(
-                                text = stringResource(R.string.meal_eaten_at, timeFormat.format(Date(first))),
-                                color = colors.accent,
-                                onClick = { retiming = entries },
-                                icon = R.drawable.ic_schedule,
-                            )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = entries.isNotEmpty() || meal.key.isNotEmpty()) {
+                            if (entries.isEmpty()) onAdd(meal.key) else open = if (expanded) open - meal.key else open + meal.key
                         }
-                        if (meal.key.isNotEmpty()) {
-                            LinkText(
-                                text = stringResource(R.string.food_add_more),
-                                color = colors.special,
-                                onClick = { onAdd(meal.key) },
-                                icon = R.drawable.ic_add,
-                            )
-                        }
-                    }
-                    entries.forEach { log ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(spacing.gap + spacing.hair))
-                                .clickable { onEdit(log) }
-                                .padding(start = spacing.tight),
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(log.name, style = type.meterValue, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                val ownTime = timeFormat.format(Date(log.loggedAt)).takeIf { start != null && log.loggedAt - start >= SEPARATE_TIME_MS }
+                        .padding(start = spacing.gap, top = spacing.gap, bottom = spacing.gap),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = meal.name,
+                            style = type.title,
+                            color = if (entries.isEmpty()) colors.accent else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (expanded && start != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = spacing.hair)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(spacing.tight))
+                                        .clickable { retiming = entries }
+                                        .padding(end = spacing.tight),
+                                ) {
+                                    Icon(painterResource(R.drawable.ic_schedule), contentDescription = stringResource(R.string.meal_time), tint = colors.special, modifier = Modifier.padding(end = spacing.hair).size(iconSize))
+                                    Text(timeFormat.format(Date(start)), style = type.note, color = colors.special, maxLines = 1)
+                                    Icon(painterResource(R.drawable.ic_edit), contentDescription = null, tint = colors.special, modifier = Modifier.padding(start = spacing.hair).size(iconSize * EDIT_ICON_SHARE))
+                                }
                                 Text(
-                                    text = (listOfNotNull(ownTime, log.amount, log.grams?.let { Units.format(it, log.unit) }).distinct() + stringResource(R.string.food_protein_short, number(log.protein))).joinToString(" · "),
+                                    text = "· " + pluralStringResource(R.plurals.meal_items, entries.size, entries.size),
                                     style = type.note,
                                     color = colors.accent,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Text(number(log.kcal), style = type.meterValue, color = MaterialTheme.colorScheme.onSurface)
-                            IconButton(onClick = { onDelete(log) }) {
-                                Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.food_delete, log.name), tint = colors.accent, modifier = Modifier.size(iconSize))
+                        } else {
+                            Text(
+                                text = if (start == null) {
+                                    stringResource(R.string.meal_usually, timeFormat.format(Date(Util.momentOf(date, Meals.usualMinute(meal)))))
+                                } else {
+                                    (listOf(timeFormat.format(Date(start))) + entries.joinToString(", ") { it.name }).joinToString(" · ")
+                                },
+                                style = type.note,
+                                color = colors.accent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = spacing.hair),
+                            )
+                        }
+                    }
+                    if (entries.isNotEmpty()) {
+                        Text(
+                            text = number(entries.totals().kcal),
+                            style = type.title,
+                            color = if (expanded) colors.special else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(start = spacing.gap),
+                        )
+                    }
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(trailing)) {
+                        if (entries.isEmpty()) {
+                            if (meal.key.isNotEmpty()) AddCircle(stringResource(R.string.food_add_to, meal.name), iconSize)
+                        } else {
+                            Icon(
+                                painterResource(R.drawable.ic_chevron_right),
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier
+                                    .size(iconSize)
+                                    .graphicsLayer { rotationZ = turn },
+                            )
+                        }
+                    }
+                }
+                AnimatedVisibility(visible = expanded) {
+                    Column(modifier = Modifier.padding(bottom = spacing.tight)) {
+                        entries.forEachIndexed { i, log ->
+                            if (i > 0) RowDivider(Modifier.padding(horizontal = spacing.gap))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onEdit(log) }
+                                    .padding(start = spacing.gap, top = spacing.gap, bottom = spacing.gap),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(log.name, style = type.meterLabel, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    val ownTime = timeFormat.format(Date(log.loggedAt)).takeIf { start != null && log.loggedAt - start >= SEPARATE_TIME_MS }
+                                    Text(
+                                        text = (listOfNotNull(ownTime, log.amount, log.grams?.let { Units.format(it, log.unit) }).distinct() + stringResource(R.string.food_protein_short, number(log.protein))).joinToString(" · "),
+                                        style = type.note,
+                                        color = colors.accent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(number(log.kcal), style = type.meterValue, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = spacing.gap))
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(trailing)
+                                        .clip(CircleShape)
+                                        .clickable { onDelete(log) },
+                                ) {
+                                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.food_delete, log.name), tint = colors.accent, modifier = Modifier.size(iconSize))
+                                }
+                            }
+                        }
+                        if (meal.key.isNotEmpty()) {
+                            RowDivider(Modifier.padding(horizontal = spacing.gap))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onAdd(meal.key) }
+                                    .padding(horizontal = spacing.gap, vertical = spacing.gap),
+                            ) {
+                                Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = colors.special, modifier = Modifier.padding(end = spacing.tight).size(iconSize))
+                                Text(stringResource(R.string.food_add_more), style = type.meterValue, color = colors.special, maxLines = 1)
                             }
                         }
                     }
@@ -1490,6 +1536,8 @@ private fun MacroBar(values: Nutrition) {
 private const val MAX_KCAL = 10_000.0
 private const val MAX_GRAMS = 1_000.0
 private const val MAX_KCAL_PER_100 = 900.0
+private const val OPEN_MEAL_ALPHA = 0.05f
+private const val EDIT_ICON_SHARE = 0.8f
 private const val SERVING_LABEL = "1 serving"
 
 @Composable

@@ -49,6 +49,10 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.prateek.taro.R
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import com.prateek.taro.ui.components.BoneText
+import com.prateek.taro.ui.components.Bone
 import com.prateek.taro.ui.components.ChangeOrRemove
 import com.prateek.taro.ui.components.EventCard
 import com.prateek.taro.ui.components.CardStats
@@ -358,18 +362,44 @@ private fun DayTotals(date: LocalDate, modifier: Modifier = Modifier) {
         )
     }?.value
     Panel(modifier = modifier) {
-        if (totals == null) return@Panel
-        val (steps, food, slept) = totals
+        val column = Modifier.padding(horizontal = spacing.tight)
         Column(verticalArrangement = Arrangement.spacedBy(spacing.loose), modifier = Modifier.padding(vertical = spacing.gap)) {
-            Row(horizontalArrangement = Arrangement.SpaceAround, modifier = Modifier.fillMaxWidth()) {
-                Fact(Util.formatSteps(steps.steps), stringResource(R.string.day_steps), colors.goal, icon = R.drawable.ic_steps)
-                Fact(steps.distanceValue, steps.distanceUnit, colors.goal, icon = R.drawable.ic_distance)
-                Fact(steps.caloriesValue, stringResource(R.string.day_active_kcal), colors.flame, icon = R.drawable.ic_calories)
+            if (totals == null) {
+                Skeleton {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.loose)) {
+                        repeat(2) { FactBonesRow() }
+                    }
+                }
+                return@Column
             }
-            Row(horizontalArrangement = Arrangement.SpaceAround, modifier = Modifier.fillMaxWidth()) {
-                Fact(number(food.kcal), stringResource(R.string.day_eaten_kcal), colors.special, icon = R.drawable.ic_calorie_goal)
-                Fact(number(food.protein), stringResource(R.string.day_protein_g), PROTEIN_BLUE, icon = R.drawable.ic_badge_bolt)
-                Fact(if (slept > 0) minutesText(slept) else "0", stringResource(R.string.day_slept_label), colors.sleep, icon = R.drawable.ic_sleep)
+            val (steps, food, slept) = totals
+            Row(modifier = column.fillMaxWidth()) {
+                Fact(Util.formatSteps(steps.steps), stringResource(R.string.day_steps), colors.goal, Modifier.weight(1f), icon = R.drawable.ic_steps, alignment = Alignment.CenterStart)
+                Fact(steps.distanceValue, steps.distanceUnit, colors.goal, Modifier.weight(1f), icon = R.drawable.ic_distance, alignment = Alignment.CenterStart)
+                Fact(steps.caloriesValue, stringResource(R.string.day_active_kcal), colors.flame, Modifier.weight(1f), icon = R.drawable.ic_calories, alignment = Alignment.CenterStart)
+            }
+            Row(modifier = column.fillMaxWidth()) {
+                Fact(number(food.kcal), stringResource(R.string.day_eaten_kcal), colors.special, Modifier.weight(1f), icon = R.drawable.ic_calorie_goal, alignment = Alignment.CenterStart)
+                Fact(number(food.protein), stringResource(R.string.day_protein_g), PROTEIN_BLUE, Modifier.weight(1f), icon = R.drawable.ic_badge_bolt, alignment = Alignment.CenterStart)
+                Fact(if (slept > 0) minutesText(slept) else "0", stringResource(R.string.day_slept_label), colors.sleep, Modifier.weight(1f), icon = R.drawable.ic_sleep, alignment = Alignment.CenterStart)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FactBonesRow() {
+    val type = TaroTheme.text
+    val spacing = TaroTheme.spacing
+    val disc = with(LocalDensity.current) { (type.fact.lineHeight.toDp() + type.note.lineHeight.toDp()) * FACT_BONE_SHARE }
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.tight)) {
+        repeat(3) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).padding(horizontal = spacing.tight)) {
+                Bone(Modifier.size(disc), CircleShape)
+                Column(modifier = Modifier.padding(start = spacing.tight).weight(1f)) {
+                    BoneText(type.fact, 0.7f)
+                    BoneText(type.note, 0.9f)
+                }
             }
         }
     }
@@ -381,7 +411,8 @@ private fun dotColor(event: DayEvent): Color = when (event) {
     is DayEvent.Meal -> TaroTheme.colors.special
     is DayEvent.Stroll -> TaroTheme.colors.goal
     is DayEvent.Workout, is DayEvent.Ride -> TaroTheme.colors.flame
-    is DayEvent.Weigh, is DayEvent.Now -> MaterialTheme.colorScheme.onSurface
+    is DayEvent.Weigh -> TaroTheme.colors.weight
+    is DayEvent.Now -> MaterialTheme.colorScheme.onSurface
 }
 
 @Composable
@@ -540,9 +571,9 @@ private fun WorkoutCard(activity: LoggedActivity, expanded: Boolean, onToggle: (
 private fun WeighCard(event: DayEvent.Weigh, expanded: Boolean, onToggle: () -> Unit, onChange: () -> Unit, onRemove: () -> Unit) {
     val context = LocalContext.current
     val dayName = event.since?.let { remember(it) { java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(Date(Util.dayStartMillis(it))) } }
-    EventCard(TaroTheme.colors.accent, onClick = onToggle) {
+    EventCard(TaroTheme.colors.weight, onClick = onToggle) {
         Column {
-            CardHead(stringResource(R.string.day_weighed), Util.formatWeight(event.entry.kg), MaterialTheme.colorScheme.onSurface)
+            CardHead(stringResource(R.string.day_weighed), Util.formatWeight(event.entry.kg), TaroTheme.colors.weight)
             event.change?.let { change ->
                 val amount = Util.formatWeight(kotlin.math.abs(change))
                 BentoNote(
@@ -559,7 +590,7 @@ private fun WeighCard(event: DayEvent.Weigh, expanded: Boolean, onToggle: () -> 
                         listOfNotNull(
                             Triple(MaterialTheme.colorScheme.onSurface, Util.formatWeight(event.entry.kg), stringResource(R.string.day_stat_scale)),
                             event.change?.let { Triple(TaroTheme.colors.accent, Util.formatWeightChange(it), stringResource(R.string.day_stat_change)) },
-                            event.trend?.let { Triple(TaroTheme.colors.goal, Util.formatWeight(it), stringResource(R.string.day_stat_trend)) },
+                            event.trend?.let { Triple(TaroTheme.colors.weight, Util.formatWeight(it), stringResource(R.string.day_stat_trend)) },
                         ),
                     )
                     ChangeOrRemove(true, onChange, onRemove)
@@ -594,7 +625,7 @@ private fun NowLine(date: LocalDate) {
     }?.value
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = TaroTheme.spacing.gap, vertical = TaroTheme.spacing.gap),
+        modifier = Modifier.padding(horizontal = TaroTheme.spacing.gap + TaroTheme.spacing.hair, vertical = TaroTheme.spacing.gap),
     ) {
         Text(format.format(Date()), style = TaroTheme.text.meterLabel, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         left?.let {
@@ -608,6 +639,7 @@ private fun NowLine(date: LocalDate) {
 }
 
 private const val TIME_SAMPLE = "00:00"
+private const val FACT_BONE_SHARE = 0.75f
 private const val TRACK_ALPHA = 0.12f
 private const val DOT_SHARE = 0.7f
 private const val RAIL_SHARE = 2.6f

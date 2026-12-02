@@ -43,6 +43,12 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import com.prateek.taro.R
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import com.prateek.taro.energy.WeightTrend
 import com.prateek.taro.report.Period
 import com.prateek.taro.report.ReportData
@@ -119,7 +125,7 @@ private fun TrendsContent() {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.loose),
+                .padding(start = spacing.loose, end = spacing.loose, bottom = spacing.wide + spacing.wide),
         ) {
             TextTabs(
                 options = TrendRange.entries.map { it to stringResource(it.label) },
@@ -224,11 +230,11 @@ private fun WeightTile(summary: TrendSummary, model: com.prateek.taro.energy.Bod
     val colors = TaroTheme.colors
     val spacing = TaroTheme.spacing
     val type = TaroTheme.text
-    BentoTile(colors.goal, label = stringResource(R.string.weight_title), tinted = true, onClick = onClick, modifier = Modifier.fillMaxWidth(), order = 0) {
+    BentoTile(colors.weight, label = stringResource(R.string.weight_title), tinted = true, onClick = onClick, modifier = Modifier.fillMaxWidth(), order = 0) {
         val points = model.tissueTrend(summary.weights)
         if (points.isEmpty()) {
             BentoNote(stringResource(R.string.trends_weight_empty))
-            LinkText(stringResource(R.string.weight_log), colors.goal, onClick = onLog, icon = R.drawable.ic_add)
+            LinkText(stringResource(R.string.weight_log), colors.weight, onClick = onLog, icon = R.drawable.ic_add)
             return@BentoTile
         }
         val latest = points.last()
@@ -248,7 +254,7 @@ private fun WeightTile(summary: TrendSummary, model: com.prateek.taro.energy.Bod
             }
         }
         WeightCourse(points, model, summary.range.days, WEIGHT_ASPECT)
-        if (stale != null) LinkText(stringResource(R.string.weight_log), colors.goal, onClick = onLog, icon = R.drawable.ic_add)
+        if (stale != null) LinkText(stringResource(R.string.weight_log), colors.weight, onClick = onLog, icon = R.drawable.ic_add)
     }
 }
 
@@ -432,7 +438,23 @@ private fun ReportsPanel(today: LocalDate, onWatch: (String) -> Unit, onOpen: (S
                 LinkText(stringResource(R.string.trends_open), MaterialTheme.colorScheme.onSurface, onClick = { onOpen(month.key) }, trailingIcon = R.drawable.ic_chevron_right)
             }
             HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
-            LinkText(stringResource(R.string.trends_all_reports), colors.accent, onClick = { onOpen(Period.containing(ReportKind.WEEK, today, ReportData.firstDayOfWeek()).key) }, trailingIcon = R.drawable.ic_chevron_right)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(top = spacing.tight)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(spacing.gap))
+                    .clickable { onOpen(Period.containing(ReportKind.WEEK, today, ReportData.firstDayOfWeek()).key) }
+                    .padding(vertical = spacing.gap),
+            ) {
+                Text(stringResource(R.string.trends_all_reports), style = type.title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(with(LocalDensity.current) { type.meterValue.lineHeight.toDp() }),
+                )
+            }
         }
     }
 }

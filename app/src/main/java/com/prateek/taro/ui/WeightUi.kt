@@ -109,10 +109,10 @@ fun LogWeightDialog(
                 decimal = true,
             )
             if (previous != null) {
-                BentoTile(color = colors.goal, tinted = true, modifier = Modifier.fillMaxWidth()) {
+                BentoTile(color = colors.weight, tinted = true, modifier = Modifier.fillMaxWidth()) {
                     Sparkline(
                         values = earlier.takeLast(SPARK_POINTS).map { it.kg } + kg,
-                        color = colors.goal,
+                        color = colors.weight,
                         modifier = Modifier.fillMaxWidth().aspectRatio(SPARK_ASPECT),
                     )
                     Row(modifier = Modifier.fillMaxWidth().padding(top = spacing.gap)) {
@@ -124,7 +124,7 @@ fun LogWeightDialog(
                             Modifier.weight(1f),
                             style = type.factCompact,
                         )
-                        Fact(Util.formatWeight(previous.trend), stringResource(R.string.weight_dialog_trend), colors.goal, Modifier.weight(1f), style = type.factCompact)
+                        Fact(Util.formatWeight(previous.trend), stringResource(R.string.weight_dialog_trend), colors.weight, Modifier.weight(1f), style = type.factCompact)
                     }
                 }
             }
