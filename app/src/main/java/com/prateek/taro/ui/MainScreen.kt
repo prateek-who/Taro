@@ -46,6 +46,8 @@ import com.prateek.taro.ui.components.LocalTabActive
 import com.prateek.taro.ui.components.infoOf
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.LocalNavigator
+import com.prateek.taro.report.RangeMetric
+import com.prateek.taro.report.RangePreset
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -393,7 +395,14 @@ private fun MainScreen(tracking: TrackingState, actions: MainActions) {
                 StreakPanel(streak, today)
             }
 
-            SectionLabel(stringResource(R.string.steps_history))
+            SectionLabel(stringResource(R.string.steps_history)) {
+                LinkText(
+                    stringResource(R.string.totals_title),
+                    colors.goal,
+                    onClick = { stepsNavigator.push(totalsScreen(totalsPreset(RangePreset.MONTH), RangeMetric.STEPS)) },
+                    trailingIcon = R.drawable.ic_chevron_right,
+                )
+            }
             Panel {
                 Column(modifier = Modifier.padding(spacing.tight)) {
                     TextTabs(

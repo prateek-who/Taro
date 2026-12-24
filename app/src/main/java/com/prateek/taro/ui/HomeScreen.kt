@@ -75,6 +75,10 @@ import com.prateek.taro.ui.components.BentoTile
 import com.prateek.taro.ui.components.BentoValue
 import com.prateek.taro.ui.components.DayStrip
 import com.prateek.taro.ui.components.KeyFact
+import com.prateek.taro.ui.components.Fact
+import com.prateek.taro.energy.ActivityEnergy
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.size
 import com.prateek.taro.ui.components.PairedBars
 import com.prateek.taro.ui.components.Sparkline
 import com.prateek.taro.ui.components.StripSpan
@@ -269,6 +273,7 @@ private fun StepsTile(steps: Int, goal: Int, streak: Streak, modifier: Modifier,
             }
         }
         Spacer(Modifier.weight(1f))
+        MovedFacts(steps)
         val tier = if (target > 0) StepTiers.reached(steps, target) else -1
         val next = when {
             streak.challenge != null -> null
@@ -279,6 +284,56 @@ private fun StepsTile(steps: Int, goal: Int, streak: Streak, modifier: Modifier,
         }
         next?.let { BentoNote(it, Modifier.align(Alignment.CenterHorizontally).padding(top = TaroTheme.spacing.gap), colors.accent) }
         if (streak.challenge != null) BentoNote(stringResource(R.string.home_making_up), Modifier.padding(top = TaroTheme.spacing.gap), colors.special)
+    }
+}
+
+@Composable
+private fun MovedFacts(steps: Int) {
+    val context = LocalContext.current
+    val colors = TaroTheme.colors
+    val spacing = TaroTheme.spacing
+    val today = Util.todayDateString()
+    val moved = rememberInBackground(today, steps / LIVE_STEP_BUCKET) { ActivityEnergy.day(context, today, liveTodaySteps = steps) }?.value
+    val modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = spacing.gap)
+    if (moved == null) {
+        Skeleton(modifier) { MovedBones() }
+        return
+    }
+    Row(horizontalArrangement = Arrangement.SpaceAround, modifier = modifier) {
+        Fact(
+            "%.2f".format(Locale.getDefault(), Util.metersToDistance(moved.distanceM)),
+            Util.distanceUnit(),
+            colors.goal,
+            icon = R.drawable.ic_distance,
+            style = TaroTheme.text.factCompact,
+        )
+        Fact(
+            Util.formatSteps((moved.activeKcal * AppPreferences.energyFactors.activity).roundToInt()),
+            stringResource(R.string.home_kcal_unit),
+            colors.flame,
+            icon = R.drawable.ic_calories,
+            style = TaroTheme.text.factCompact,
+        )
+    }
+}
+
+@Composable
+private fun MovedBones() {
+    val type = TaroTheme.text
+    val spacing = TaroTheme.spacing
+    val disc = with(LocalDensity.current) { (type.factCompact.lineHeight.toDp() + type.note.lineHeight.toDp()) * MOVED_BONE_SHARE }
+    Row(horizontalArrangement = Arrangement.SpaceAround, modifier = Modifier.fillMaxWidth()) {
+        repeat(2) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).padding(horizontal = spacing.tight)) {
+                Bone(Modifier.size(disc), CircleShape)
+                Column(modifier = Modifier.padding(start = spacing.tight).weight(1f)) {
+                    BoneText(type.factCompact, MOVED_VALUE_BONE)
+                    BoneText(type.note, MOVED_LABEL_BONE)
+                }
+            }
+        }
     }
 }
 
@@ -524,6 +579,9 @@ private fun FitText(text: String, style: TextStyle, color: Color, modifier: Modi
 }
 
 private const val RING_TEXT_SHARE = 0.7f
+private const val MOVED_BONE_SHARE = 0.75f
+private const val MOVED_VALUE_BONE = 0.7f
+private const val MOVED_LABEL_BONE = 0.5f
 private const val UNKNOWN_KCAL_ALPHA = 0.7f
 private const val TARGET_ROOM = 1.25
 
