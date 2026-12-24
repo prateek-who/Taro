@@ -1,5 +1,6 @@
 package com.prateek.taro.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.foundation.layout.heightIn
 import com.prateek.taro.ui.components.IconDisc
@@ -91,6 +92,21 @@ fun AppOverflowMenu(center: (@Composable () -> Unit)? = null, actions: List<Menu
 private fun BackButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description), tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+fun HeaderButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(end = TaroTheme.spacing.tight)
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(TaroTheme.colors.accentOpaque)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = description)
     }
 }
 

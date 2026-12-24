@@ -8,8 +8,15 @@ import com.prateek.taro.energy.Metabolism
 import com.prateek.taro.energy.MinuteSample
 import com.prateek.taro.energy.TimedAmount
 import com.prateek.taro.energy.TimedSpan
+import com.prateek.taro.report.BarSpan
+import com.prateek.taro.report.DateRange
+import com.prateek.taro.report.RangeDay
+import com.prateek.taro.report.RangeMetric
+import com.prateek.taro.report.RangePreset
+import com.prateek.taro.report.RangeTotals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.Calendar
 import java.util.TimeZone
@@ -58,5 +65,25 @@ class DayClockTest {
         assertEquals(200.0, ActivityProfile.expectedRemaining(usual, today, 0.5)!!, 1e-9)
         assertEquals(100.0, ActivityProfile.expectedRemaining(usual, today, 18.5 / 24)!!, 1e-9)
         assertEquals(200.0, ActivityProfile.usualHours(usual, today)!![18], 1e-9)
+
+        val december = RangeTotals.preset(RangePreset.MONTH, LocalDate.of(2026, 12, 24), DayOfWeek.MONDAY)
+        assertEquals(DateRange(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 24)), RangeTotals.previous(december))
+        val year = DateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 24))
+        assertEquals(LocalDate.of(2025, 1, 1), RangeTotals.previous(year).start)
+        assertEquals(DateRange(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 14)), RangeTotals.previous(DateRange(LocalDate.of(2026, 12, 15), LocalDate.of(2026, 12, 19))))
+        fun day(date: LocalDate, steps: Int) = RangeDay(date, steps, steps * 0.75, steps * 0.04, null, 0.0, null, 10_000)
+        val days = (0L until 24L).map { day(december.start.plusDays(it), if (it < 12) 8_000 else 12_000) }
+        assertEquals(BarSpan.DAY, RangeTotals.bars(days, RangeMetric.STEPS, DayOfWeek.MONDAY).span)
+        assertEquals(12, RangeTotals.goalDays(days))
+        assertEquals(240_000.0, RangeTotals.total(days, RangeMetric.STEPS)!!, 0.0)
+        val before = (0L until 30L).map { day(LocalDate.of(2026, 11, 1).plusDays(it), 8_000) }
+        assertEquals(0.25, RangeTotals.change(days, before, RangeMetric.STEPS)!!, 1e-9)
+        val months = (0L until 300L).map { day(year.start.plusDays(it), 5_000) }
+        val folded = RangeTotals.bars(months, RangeMetric.STEPS, DayOfWeek.MONDAY)
+        assertEquals(BarSpan.MONTH, folded.span)
+        assertEquals(5_000.0, folded.bars.first().value, 0.0)
+        val weeks = RangeTotals.bars(months.take(100), RangeMetric.STEPS, DayOfWeek.MONDAY)
+        assertEquals(BarSpan.WEEK, weeks.span)
+        assertEquals(15, weeks.bars.size)
     }
 }

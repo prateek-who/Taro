@@ -26,7 +26,12 @@ object ActivityEnergy {
         )
     }
 
-    fun range(context: Context, from: String, to: String, liveTodaySteps: Int? = null): ActivityTotals {
+    fun range(context: Context, from: String, to: String, liveTodaySteps: Int? = null): ActivityTotals =
+        days(context, from, to, liveTodaySteps).values.fold(ActivityTotals(0, 0.0, 0.0)) { total, day ->
+            ActivityTotals(total.steps + day.steps, total.activeKcal + day.activeKcal, total.distanceM + day.distanceM)
+        }
+
+    fun days(context: Context, from: String, to: String, liveTodaySteps: Int? = null): Map<String, ActivityTotals> {
         val db = Database.getInstance(context)
         val body = body()
         val steps = db.getEntries(from, to).associate { it.date to it.steps }.toMutableMap()
@@ -35,13 +40,9 @@ object ActivityEnergy {
 
         val minutesByDate = db.getMinutes(from, to).groupBy({ it.date }) { MinuteSample(it.steps, it.ascentMeters.toDouble()) }
 
-        return steps.entries.fold(ActivityTotals(0, 0.0, 0.0)) { total, (date, daySteps) ->
+        return steps.mapValues { (date, daySteps) ->
             val minutes = minutesByDate[date].orEmpty()
-            ActivityTotals(
-                steps = total.steps + daySteps,
-                activeKcal = total.activeKcal + EnergyModel.dayKcal(body, minutes, daySteps),
-                distanceM = total.distanceM + EnergyModel.dayDistanceM(body, minutes, daySteps),
-            )
+            ActivityTotals(daySteps, EnergyModel.dayKcal(body, minutes, daySteps), EnergyModel.dayDistanceM(body, minutes, daySteps))
         }
     }
 

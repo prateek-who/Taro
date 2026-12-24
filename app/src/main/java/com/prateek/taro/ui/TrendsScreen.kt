@@ -1,5 +1,7 @@
 package com.prateek.taro.ui
 
+import com.prateek.taro.report.DateRange
+import com.prateek.taro.report.RangePreset
 import com.prateek.taro.ui.components.TextTabs
 import com.prateek.taro.ui.components.BoneTilePair
 import com.prateek.taro.ui.components.BoneTile
@@ -119,7 +121,15 @@ private fun TrendsContent() {
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        AppOverflowMenu(title = stringResource(R.string.tab_trends), actions = quickLogActions(quickLog, today))
+        AppOverflowMenu(
+            title = stringResource(R.string.tab_trends),
+            actions = quickLogActions(quickLog, today),
+            trailing = {
+                HeaderButton(R.drawable.ic_badge_week, stringResource(R.string.totals_open)) {
+                    root.push(totalsScreen(DateRange(today.minusDays(range.days - 1L), today)))
+                }
+            },
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -176,7 +186,12 @@ private fun TrendsContent() {
             BestsPanel(summary)
 
             SectionLabel(stringResource(R.string.report_title))
-            ReportsPanel(today, onWatch = { root.push(ReportStoryScreen(it)) }, onOpen = { root.push(ReportScreen(it)) })
+            ReportsPanel(
+                today,
+                onWatch = { root.push(ReportStoryScreen(it)) },
+                onOpen = { root.push(ReportScreen(it)) },
+                onTotals = { root.push(totalsScreen(totalsPreset(RangePreset.MONTH))) },
+            )
         }
     }
 
@@ -420,7 +435,7 @@ private fun BestsPanel(summary: TrendSummary) {
 }
 
 @Composable
-private fun ReportsPanel(today: LocalDate, onWatch: (String) -> Unit, onOpen: (String) -> Unit) {
+private fun ReportsPanel(today: LocalDate, onWatch: (String) -> Unit, onOpen: (String) -> Unit, onTotals: () -> Unit) {
     val colors = TaroTheme.colors
     val spacing = TaroTheme.spacing
     val type = TaroTheme.text
@@ -436,6 +451,10 @@ private fun ReportsPanel(today: LocalDate, onWatch: (String) -> Unit, onOpen: (S
             HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
             ReportRow(month.start.format(monthName).replaceFirstChar { it.titlecase(Locale.getDefault()) }, stringResource(R.string.trends_month_note)) {
                 LinkText(stringResource(R.string.trends_open), MaterialTheme.colorScheme.onSurface, onClick = { onOpen(month.key) }, trailingIcon = R.drawable.ic_chevron_right)
+            }
+            HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
+            ReportRow(stringResource(R.string.totals_reports_title), stringResource(R.string.totals_reports_note)) {
+                LinkText(stringResource(R.string.trends_open), MaterialTheme.colorScheme.onSurface, onClick = onTotals, trailingIcon = R.drawable.ic_chevron_right)
             }
             HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
             Row(
