@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'kotlin-android'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.devtools.ksp'
 }
@@ -19,11 +18,15 @@ def releaseStoreFile = signingValue('storeFile', 'KEYSTORE_FILE') ?: (file('keys
 
 android {
     namespace 'com.prateek.taro'
-    compileSdk 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig {
         applicationId "com.prateek.taro"
         minSdkVersion 26
-        targetSdkVersion 35
+        targetSdkVersion 36
         versionCode 33
         versionName "2.0.2"
         proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -62,9 +65,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
     }
-    kotlinOptions {
-        jvmTarget = '21'
-    }
     buildFeatures {
         compose true
         buildConfig = true
@@ -85,39 +85,39 @@ ksp {
 }
 
 dependencies {
-    implementation platform('androidx.compose:compose-bom:2025.06.00')
+    implementation platform('androidx.compose:compose-bom:2026.12.00')
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.ui:ui-tooling-preview'
-    implementation 'androidx.activity:activity-compose:1.10.1'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.1'
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     implementation 'cafe.adriel.voyager:voyager-navigator:1.1.0-beta03'
     implementation 'cafe.adriel.voyager:voyager-transitions:1.1.0-beta03'
     implementation 'cafe.adriel.voyager:voyager-tab-navigator:1.1.0-beta03'
-    implementation 'androidx.glance:glance-appwidget:1.1.1'
-    implementation 'androidx.room:room-runtime:2.7.2'
-    implementation 'androidx.room:room-ktx:2.7.2'
-    ksp 'androidx.room:room-compiler:2.7.2'
-    testImplementation 'androidx.room:room-testing:2.7.2'
+    implementation 'androidx.glance:glance-appwidget:1.2.0'
+    implementation 'androidx.room:room-runtime:2.8.5'
+    implementation 'androidx.room:room-ktx:2.8.5'
+    ksp 'androidx.room:room-compiler:2.8.5'
+    testImplementation 'androidx.room:room-testing:2.8.5'
 
     implementation 'androidx.preference:preference-ktx:1.2.1'
-    implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'com.google.code.gson:gson:2.15.0'
 
-    implementation "androidx.work:work-runtime-ktx:2.10.1"
+    implementation "androidx.work:work-runtime-ktx:2.12.0"
     implementation "androidx.documentfile:documentfile:1.1.0"
-    implementation "androidx.lifecycle:lifecycle-process:2.9.1"
+    implementation "androidx.lifecycle:lifecycle-process:2.11.1"
 
 
-    implementation "androidx.datastore:datastore-preferences:1.1.7"
-    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.1"
-    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.9.1"
+    implementation "androidx.datastore:datastore-preferences:1.3.0"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.11.1"
 
-    implementation 'com.google.android.gms:play-services-base:18.10.0'
-    implementation 'com.google.android.gms:play-services-location:21.3.0'
+    implementation 'com.google.android.gms:play-services-base:18.11.1'
+    implementation 'com.google.android.gms:play-services-location:21.4.0'
     implementation 'com.google.mlkit:text-recognition:16.0.1'
 
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
 }

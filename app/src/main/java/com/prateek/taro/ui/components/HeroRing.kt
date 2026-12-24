@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -203,7 +202,7 @@ private fun Modifier.bleed(scale: Float) = layout { measurable, constraints ->
 }
 
 private fun DrawScope.drawGlow(color: Color, sweep: Float, radius: Float, stroke: Float) {
-    val paint = Paint().asFrameworkPaint().apply {
+    val paint = android.graphics.Paint().apply {
         isAntiAlias = true
         style = android.graphics.Paint.Style.STROKE
         strokeWidth = stroke * 1.3f

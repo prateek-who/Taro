@@ -2060,9 +2060,9 @@
     <string name="totals_day_by_day">Day by day</string>
     <string name="totals_week_by_week">Week by week</string>
     <string name="totals_month_by_month">Month by month</string>
-    <string name="totals_above_days">%1$d of %2$d days above it</string>
-    <string name="totals_above_weeks">%1$d of %2$d weeks above it</string>
-    <string name="totals_above_months">%1$d of %2$d months above it</string>
+    <string name="totals_above_days">%1$d of %2$d days above average</string>
+    <string name="totals_above_weeks">%1$d of %2$d weeks above average</string>
+    <string name="totals_above_months">%1$d of %2$d months above average</string>
     <string name="totals_each_week">Each bar is the average day of its week</string>
     <string name="totals_each_month">Each bar is the average day of its month</string>
     <string name="totals_goal_days">goal days</string>
